@@ -1,13 +1,13 @@
 {
   "name": "bulk-image-crunch",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first desktop app for bulk image optimization.",
   "main": "dist/main/main.js",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"npm:dev:renderer\" \"npm:dev:main\"",
     "dev:renderer": "vite --host 127.0.0.1",
-    "dev:main": "wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .",
+    "dev:main": "npm run build:main && wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .",
     "clean": "node scripts/clean.cjs",
     "build": "npm run clean && npm run typecheck && npm run test && npm run build:renderer && npm run build:main",
     "build:renderer": "vite build",
@@ -19,24 +19,24 @@
     "package:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
     "electron-store": "^10.0.1",
-    "sharp": "^0.33.5"
+    "sharp": "^0.34.0"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
+    "@types/node": "^24.0.0",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "concurrently": "^9.1.2",
     "cross-env": "^7.0.3",
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8",
+    "electron": "45.6.1",
+    "electron-builder": "^26.0.0",
     "typescript": "^5.7.2",
-    "vite": "^6.0.6",
-    "vitest": "^2.1.8",
+    "vite": "^7.0.0",
+    "vitest": "^4.0.0",
     "wait-on": "^8.0.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^5.0.0"
   },
   "build": {
     "appId": "com.bulkimagecrunch.app",
@@ -54,5 +54,8 @@
     "win": {
       "target": "nsis"
     }
+  },
+  "engines": {
+    "node": ">=24 <25"
   }
 }
