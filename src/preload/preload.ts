@@ -1,11 +1,11 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { AppSettings, ImageFileRecord, ProcessingProgress, ProcessingRequest } from '../shared/types.js';
 import type { ElectronApi } from './types.js';
 
 const api: ElectronApi = {
   selectFiles: () => ipcRenderer.invoke('files:select'),
   selectFolder: () => ipcRenderer.invoke('folder:select'),
-  addDroppedPaths: (paths: string[]) => ipcRenderer.invoke('files:addDroppedPaths', paths),
+  addDroppedFiles: (files: File[]) => ipcRenderer.invoke('files:addDroppedPaths', files.map(file => webUtils.getPathForFile(file)).filter(Boolean)),
   chooseOutputFolder: () => ipcRenderer.invoke('folder:chooseOutput'),
   loadSettings: () => ipcRenderer.invoke('settings:load'),
   saveSettings: (settings: AppSettings) => ipcRenderer.invoke('settings:save', settings),
