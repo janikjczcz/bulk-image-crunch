@@ -13,6 +13,9 @@ export function getBaseOutputDirectory({ file, settings, rootFolder }: OutputPat
   if (settings.outputLocationMode === 'custom' && settings.customOutputFolder) {
     if (settings.preserveFolderStructure && rootFolder) {
       const relativeFolder = path.relative(rootFolder, file.parentFolder);
+      if (relativeFolder === '..' || relativeFolder.startsWith(`..${path.sep}`) || path.isAbsolute(relativeFolder)) {
+        return settings.customOutputFolder;
+      }
       return path.join(settings.customOutputFolder, relativeFolder);
     }
     return settings.customOutputFolder;

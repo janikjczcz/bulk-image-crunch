@@ -82,10 +82,7 @@ export function App() {
 
   async function onDrop(event: React.DragEvent) {
     event.preventDefault();
-    const paths = Array.from(event.dataTransfer.files)
-      .map((file) => (file as File & { path?: string }).path)
-      .filter((filePath): filePath is string => Boolean(filePath));
-    const result = await api.addDroppedPaths(paths);
+    const result = await api.addDroppedFiles(Array.from(event.dataTransfer.files));
     mergeFiles(result.files);
     reportIgnored(result.ignored);
   }

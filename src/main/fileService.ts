@@ -127,7 +127,10 @@ export function fileUrl(filePath: string): string {
 }
 
 export async function openFolder(folderPath: string): Promise<void> {
-  await shell.openPath(path.resolve(folderPath));
+  const resolved = path.resolve(folderPath);
+  if (!(await fs.stat(resolved)).isDirectory()) throw new Error('Not a directory.');
+  const error = await shell.openPath(resolved);
+  if (error) throw new Error(error);
 }
 
 function createFileId(filePath: string, size: number): string {

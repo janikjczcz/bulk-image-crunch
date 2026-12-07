@@ -10,7 +10,7 @@ import type {
 export interface ElectronApi {
   selectFiles: () => Promise<{ files: ImageFileRecord[]; ignored: string[] }>;
   selectFolder: () => Promise<{ files: ImageFileRecord[]; ignored: string[]; rootFolder?: string }>;
-  addDroppedPaths: (paths: string[]) => Promise<{ files: ImageFileRecord[]; ignored: string[] }>;
+  addDroppedFiles: (files: File[]) => Promise<{ files: ImageFileRecord[]; ignored: string[] }>;
   chooseOutputFolder: () => Promise<string | undefined>;
   loadSettings: () => Promise<AppSettings>;
   saveSettings: (settings: AppSettings) => Promise<AppSettings>;

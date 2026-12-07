@@ -4,7 +4,7 @@ import { app, BrowserWindow, session } from 'electron';
 import { registerIpcHandlers } from './ipcHandlers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
+const isDev = !app.isPackaged && process.env.VITE_DEV_SERVER_URL === 'http://127.0.0.1:5173';
 
 async function createWindow(): Promise<void> {
   const mainWindow = new BrowserWindow({
@@ -18,14 +18,15 @@ async function createWindow(): Promise<void> {
       preload: path.join(__dirname, '../preload/preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true,
+      webSecurity: true
     }
   });
 
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
   registerIpcHandlers(mainWindow);
-  mainWindow.webContents.on('console-message', (_event, level, message, line, sourceId) => {
-    if (isDev) console.log(`[renderer:${level}] ${message} (${sourceId}:${line})`);
-  });
+
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     console.error(`Renderer process gone: ${details.reason}`);
   });
@@ -64,7 +65,7 @@ app.whenReady().then(async () => {
       responseHeaders: {
         ...details.responseHeaders,
         'Content-Security-Policy': [
-          `default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; ${scriptPolicy}; ${connectPolicy}`
+          `default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; ${scriptPolicy}; ${connectPolicy}`
         ]
       }
     });
