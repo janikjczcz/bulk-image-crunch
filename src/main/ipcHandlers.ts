@@ -10,18 +10,25 @@ import type { AppSettings, ImageFileRecord, ProcessingRequest } from '../shared/
 const queue = new ProcessingQueue(4);
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
-  ipcMain.handle('files:select', () => selectImageFiles());
-  ipcMain.handle('folder:select', () => selectImageFolder());
-  ipcMain.handle('folder:chooseOutput', () => chooseOutputFolder());
-  ipcMain.handle('settings:load', () => loadSettings());
-  ipcMain.handle('settings:save', (_event, settings: AppSettings) => saveSettings(validateSettings(settings)));
+  const handle: typeof ipcMain.handle = (channel, listener) => {
+    ipcMain.removeHandler(channel);
+    ipcMain.handle(channel, (event, ...args) => {
+      if (event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame) throw new Error('Unauthorized IPC sender.');
+      return listener(event, ...args);
+    });
+  };
+  handle('files:select', () => selectImageFiles());
+  handle('folder:select', () => selectImageFolder());
+  handle('folder:chooseOutput', () => chooseOutputFolder());
+  handle('settings:load', () => loadSettings());
+  handle('settings:save', (_event, settings: AppSettings) => saveSettings(validateSettings(settings)));
 
-  ipcMain.handle('files:addDroppedPaths', async (_event, paths: string[]) => {
+  handle('files:addDroppedPaths', async (_event, paths: string[]) => {
     const safePaths = Array.isArray(paths) ? paths.filter((item) => typeof item === 'string' && path.isAbsolute(item)) : [];
     return hydrateMixedPaths(safePaths);
   });
 
-  ipcMain.handle('processing:start', async (_event, request: ProcessingRequest & { rootFolder?: string }) => {
+  handle('processing:start', async (_event, request: ProcessingRequest & { rootFolder?: string }) => {
     const settings = validateSettings(request.settings);
     const files = validateFiles(request.files);
     return queue.run(
@@ -32,16 +39,16 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     );
   });
 
-  ipcMain.handle('processing:cancel', () => {
+  handle('processing:cancel', () => {
     queue.cancel();
   });
 
-  ipcMain.handle('preview:generate', (_event, file: ImageFileRecord, settings: AppSettings) => {
+  handle('preview:generate', (_event, file: ImageFileRecord, settings: AppSettings) => {
     const [validatedFile] = validateFiles([file]);
     return generatePreview(validatedFile, validateSettings(settings));
   });
 
-  ipcMain.handle('folder:open', (_event, folderPath: string) => {
+  handle('folder:open', (_event, folderPath: string) => {
     if (typeof folderPath !== 'string' || !path.isAbsolute(folderPath)) {
       throw new Error('Invalid folder path.');
     }
@@ -67,6 +74,6 @@ function validateFiles(files: ImageFileRecord[]): ImageFileRecord[] {
     if (!file || typeof file.path !== 'string' || !path.isAbsolute(file.path)) {
       throw new Error('Invalid image path.');
     }
-    return file;
+    return { ...file, fileName: path.basename(file.path), parentFolder: path.dirname(file.path) };
   });
 }
